@@ -153,6 +153,7 @@ export type SettingsConfig = {
   };
   boxHeights?: { small: number; medium: number; large: number };
   contactEmail?: string;
+  boxesLayouts?: any;
 };
 
 export type SliderConfig = {
