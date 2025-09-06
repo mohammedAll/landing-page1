@@ -350,7 +350,12 @@ function sanitizeConfig(data: SiteConfig): SiteConfig {
 
   const settings = (data.settings || {}) as SettingsConfig;
   const fixedSettings: SettingsConfig = {
-    sectionPadding: settings.sectionPadding || { hero: 24, boxes: 24, logos: 16, contact: 32 },
+    sectionPadding: settings.sectionPadding || {
+      hero: 24,
+      boxes: 24,
+      logos: 16,
+      contact: 32,
+    },
     boxHeights: settings.boxHeights || { small: 200, medium: 200, large: 280 },
     contactEmail: settings.contactEmail || "",
     boxesLayouts: normalizeSavedLayouts(settings.boxesLayouts),

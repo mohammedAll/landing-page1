@@ -29,7 +29,11 @@ function computeShadow(intensity: number, direction: string) {
   return `${x}px ${y}px ${blur}px ${spread}px rgba(0,0,0,0.15)`;
 }
 
-export function BoxCard({ id, trigger = "click", showEditButton = false }: BoxProps) {
+export function BoxCard({
+  id,
+  trigger = "click",
+  showEditButton = false,
+}: BoxProps) {
   const { state } = useSiteConfig();
   const box = state.boxes.find((b) => b.id === id);
   const modalEnabled = box?.modalEnabled !== false;
@@ -110,8 +114,14 @@ export function BoxCard({ id, trigger = "click", showEditButton = false }: BoxPr
           </div>
         )}
         {/* Card body */}
-        <div className="p-4 bg-white/90 backdrop-blur-[1px]" style={{ color: (box as any).textColor || undefined }}>
-          <div className="text-base font-semibold text-neutral-900" style={{ color: (box as any).textColor || undefined }}>
+        <div
+          className="p-4 bg-white/90 backdrop-blur-[1px]"
+          style={{ color: (box as any).textColor || undefined }}
+        >
+          <div
+            className="text-base font-semibold text-neutral-900"
+            style={{ color: (box as any).textColor || undefined }}
+          >
             {box.title}
           </div>
           <div className="mt-3 flex items-center gap-2">
@@ -163,7 +173,11 @@ export function BoxCard({ id, trigger = "click", showEditButton = false }: BoxPr
       >
         {/* Hidden description for accessibility to satisfy Radix warning */}
         <div id={`dialog-desc-${id}`} className="sr-only">
-          {box.description ? (typeof box.description === 'string' ? box.description.replace(/<[^>]+>/g, '').slice(0, 200) : box.title) : box.title}
+          {box.description
+            ? typeof box.description === "string"
+              ? box.description.replace(/<[^>]+>/g, "").slice(0, 200)
+              : box.title
+            : box.title}
         </div>
         <DialogHeader className="pb-4">
           <DialogTitle className="text-xl font-semibold leading-tight break-words">

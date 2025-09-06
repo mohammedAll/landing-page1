@@ -111,7 +111,10 @@ const App = () => (
         <Sonner />
         <SiteConfigProvider>
           <ErrorBoundary>
-            <RouterProvider router={router} future={{ v7_startTransition: true }} />
+            <RouterProvider
+              router={router}
+              future={{ v7_startTransition: true }}
+            />
           </ErrorBoundary>
         </SiteConfigProvider>
       </ThemeProvider>

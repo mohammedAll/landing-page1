@@ -20,7 +20,9 @@ function saveConfig(cfg: SiteConfig) {
     console.warn("Failed to save site config to localStorage", err);
   }
   try {
-    window.dispatchEvent(new CustomEvent("site-config-change", { detail: cfg }));
+    window.dispatchEvent(
+      new CustomEvent("site-config-change", { detail: cfg }),
+    );
   } catch {}
 }
 
@@ -91,7 +93,6 @@ export function deleteBox(id: string) {
   const next = arr.filter((b) => b.id !== id);
   saveBoxesOnly(next);
 }
-
 
 // Expose future API toggle placeholder
 export const useRemote = false;

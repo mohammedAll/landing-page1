@@ -100,7 +100,9 @@ export default function BoxesAdmin() {
       const cfg = JSON.parse(localStorage.getItem("site-config-v1") || "{}");
       cfg.settings = { ...(cfg.settings || {}), boxesLayouts: merged };
       localStorage.setItem("site-config-v1", JSON.stringify(cfg));
-      window.dispatchEvent(new CustomEvent("site-config-change", { detail: cfg }));
+      window.dispatchEvent(
+        new CustomEvent("site-config-change", { detail: cfg }),
+      );
     } catch (err) {
       console.warn("Failed to add box", err);
     }
@@ -193,7 +195,9 @@ export default function BoxesAdmin() {
           i: b.id,
           x: Number.isFinite(x) ? x : defaultX,
           y: Number.isFinite(y) ? y : Infinity,
-          w: Number.isFinite(w) ? Math.max(1, Math.min(cols[bp], w)) : Math.max(1, Math.min(cols[bp], defaultW)),
+          w: Number.isFinite(w)
+            ? Math.max(1, Math.min(cols[bp], w))
+            : Math.max(1, Math.min(cols[bp], defaultW)),
           h: Number.isFinite(h) ? Math.max(1, h) : Math.max(1, defaultH),
         };
       });
@@ -205,31 +209,40 @@ export default function BoxesAdmin() {
   }
 
   function ensureLayoutsFromBoxes(): Layouts {
-    const existing = (state.settings as any)?.boxesLayouts as Layouts | undefined;
+    const existing = (state.settings as any)?.boxesLayouts as
+      | Layouts
+      | undefined;
     const normalized = normalizeLayouts(existing);
     return normalized;
   }
 
-  const layouts = useMemo(() => ensureLayoutsFromBoxes(), [state.boxes.length, JSON.stringify(state.settings?.boxesLayouts || {})]);
+  const layouts = useMemo(
+    () => ensureLayoutsFromBoxes(),
+    [state.boxes.length, JSON.stringify(state.settings?.boxesLayouts || {})],
+  );
 
   // Create a fully numeric safe copy of layouts to pass to RGL and for child data-grid
   const safeLayouts = useMemo(() => {
     const safe: any = {};
     for (const k of Object.keys(layouts || {})) {
-      safe[k] = (layouts as any)[k]?.map((it: any, idx: number) => ({
-        i: String(it?.i ?? idx),
-        x: Number.isFinite(Number(it?.x)) ? Number(it.x) : 0,
-        y: Number.isFinite(Number(it?.y)) ? Number(it.y) : 0,
-        w: Number.isFinite(Number(it?.w)) ? Math.max(1, Number(it.w)) : 1,
-        h: Number.isFinite(Number(it?.h)) ? Math.max(1, Number(it.h)) : 1,
-      })) || [];
+      safe[k] =
+        (layouts as any)[k]?.map((it: any, idx: number) => ({
+          i: String(it?.i ?? idx),
+          x: Number.isFinite(Number(it?.x)) ? Number(it.x) : 0,
+          y: Number.isFinite(Number(it?.y)) ? Number(it.y) : 0,
+          w: Number.isFinite(Number(it?.w)) ? Math.max(1, Number(it.w)) : 1,
+          h: Number.isFinite(Number(it?.h)) ? Math.max(1, Number(it.h)) : 1,
+        })) || [];
     }
     return safe as Layouts;
   }, [layouts]);
 
   const [currentBp, setCurrentBp] = useState<keyof typeof cols>("lg");
 
-  const persistLayoutsForBreakpoint = (bp: keyof typeof cols, layoutArr: any[]) => {
+  const persistLayoutsForBreakpoint = (
+    bp: keyof typeof cols,
+    layoutArr: any[],
+  ) => {
     const existing = (state.settings as any)?.boxesLayouts || {};
     const merged = { ...(existing || {}) } as any;
     merged[bp] = layoutArr;
@@ -255,18 +268,25 @@ export default function BoxesAdmin() {
       const curStr = JSON.stringify(current);
       const nextStr = JSON.stringify(sanitized);
       if (curStr !== nextStr) {
-        set({ settings: { ...(state.settings || {}), boxesLayouts: sanitized } as any });
+        set({
+          settings: {
+            ...(state.settings || {}),
+            boxesLayouts: sanitized,
+          } as any,
+        });
       }
     } catch (err) {
       // Fallback to blind set if stringify fails for some reason
-      set({ settings: { ...(state.settings || {}), boxesLayouts: sanitized } as any });
+      set({
+        settings: { ...(state.settings || {}), boxesLayouts: sanitized } as any,
+      });
     }
   };
 
   // ResponsiveGridLayout sometimes emits onLayoutChange (singular) per breakpoint.
   // Accept both full layouts object and single-layout callbacks and normalize.
   const handleLayoutChange = (layout: any, allLayouts?: Layouts) => {
-    if (allLayouts && typeof allLayouts === 'object') {
+    if (allLayouts && typeof allLayouts === "object") {
       onLayoutsChange(allLayouts);
     } else if (Array.isArray(layout)) {
       // fallback: assume lg breakpoint
@@ -297,13 +317,13 @@ export default function BoxesAdmin() {
         <div className="flex items-center justify-between">
           <div>
             <div className="text-lg font-semibold">Live Preview</div>
-            <div className="text-sm text-gray-600">Drag to move, resize from edges/corners. Responsive by breakpoint.</div>
+            <div className="text-sm text-gray-600">
+              Drag to move, resize from edges/corners. Responsive by breakpoint.
+            </div>
           </div>
         </div>
         <div>
-          {
-            /* Ensure we pass fully numeric layouts to react-grid-layout */
-          }
+          {/* Ensure we pass fully numeric layouts to react-grid-layout */}
           <ResponsiveGridLayout
             className="layout"
             layouts={layouts}
@@ -316,23 +336,44 @@ export default function BoxesAdmin() {
             isResizable
             isDraggable
             isBounded={true}
-            resizeHandles={["s","w","e","n","sw","se","nw","ne"]}
+            resizeHandles={["s", "w", "e", "n", "sw", "se", "nw", "ne"]}
             onLayoutChange={handleLayoutChange}
             onBreakpointChange={(bp) => setCurrentBp(bp as any)}
-            onDragStop={(layout) => persistLayoutsForBreakpoint(currentBp, layout)}
-            onResizeStop={(layout) => persistLayoutsForBreakpoint(currentBp, layout)}
+            onDragStop={(layout) =>
+              persistLayoutsForBreakpoint(currentBp, layout)
+            }
+            onResizeStop={(layout) =>
+              persistLayoutsForBreakpoint(currentBp, layout)
+            }
             preventCollision={true}
             allowOverlap={false}
           >
-            {state.boxes.filter((b) => !b.hidden).map((b, idx) => {
-              const lg = ((layouts as any)?.lg || []).find((it: any) => String(it.i) === String(b.id));
-              const item = lg || { i: b.id, x: 0, y: idx, w: 1, h: 1 };
-              return (
-                <div key={b.id} data-grid={{ i: String(item.i), x: Number(item.x) || 0, y: Number(item.y) || idx, w: Number(item.w) || 1, h: Number(item.h) || 1 }}>
-                  <BoxCard id={b.id} trigger={"double"} showEditButton={true} />
-                </div>
-              );
-            })}
+            {state.boxes
+              .filter((b) => !b.hidden)
+              .map((b, idx) => {
+                const lg = ((layouts as any)?.lg || []).find(
+                  (it: any) => String(it.i) === String(b.id),
+                );
+                const item = lg || { i: b.id, x: 0, y: idx, w: 1, h: 1 };
+                return (
+                  <div
+                    key={b.id}
+                    data-grid={{
+                      i: String(item.i),
+                      x: Number(item.x) || 0,
+                      y: Number(item.y) || idx,
+                      w: Number(item.w) || 1,
+                      h: Number(item.h) || 1,
+                    }}
+                  >
+                    <BoxCard
+                      id={b.id}
+                      trigger={"double"}
+                      showEditButton={true}
+                    />
+                  </div>
+                );
+              })}
           </ResponsiveGridLayout>
         </div>
       </AdminCard>
@@ -566,7 +607,9 @@ export default function BoxesAdmin() {
                             setDraft(live.id, {
                               background: {
                                 kind: "color",
-                                color: expandShortHex(e.target.value) || e.target.value,
+                                color:
+                                  expandShortHex(e.target.value) ||
+                                  e.target.value,
                               } as any,
                             })
                           }
@@ -579,7 +622,9 @@ export default function BoxesAdmin() {
                             setDraft(live.id, {
                               background: {
                                 kind: "color",
-                                color: expandShortHex(e.target.value) || e.target.value,
+                                color:
+                                  expandShortHex(e.target.value) ||
+                                  e.target.value,
                               } as any,
                             })
                           }
@@ -768,7 +813,10 @@ export default function BoxesAdmin() {
                     type="color"
                     value={draft.textColor || "#111111"}
                     onChange={(e) =>
-                      setDraft(live.id, { textColor: expandShortHex(e.target.value) || e.target.value })
+                      setDraft(live.id, {
+                        textColor:
+                          expandShortHex(e.target.value) || e.target.value,
+                      })
                     }
                   />
                 </div>
