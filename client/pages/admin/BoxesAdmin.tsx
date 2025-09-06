@@ -249,19 +249,7 @@ export default function BoxesAdmin() {
           }
           <ResponsiveGridLayout
             className="layout"
-            layouts={(() => {
-              const safe: any = {};
-              for (const k of Object.keys(layouts || {})) {
-                safe[k] = (layouts as any)[k]?.map((it: any, idx: number) => ({
-                  i: String(it.i ?? idx),
-                  x: Number.isFinite(Number(it.x)) ? Number(it.x) : 0,
-                  y: Number.isFinite(Number(it.y)) ? Number(it.y) : 0,
-                  w: Number.isFinite(Number(it.w)) ? Math.max(1, Number(it.w)) : 1,
-                  h: Number.isFinite(Number(it.h)) ? Math.max(1, Number(it.h)) : 1,
-                })) || [];
-              }
-              return safe;
-            })()}
+            layouts={safeLayouts}
             breakpoints={breakpoints as any}
             cols={cols as any}
             rowHeight={rowHeight}
@@ -275,7 +263,7 @@ export default function BoxesAdmin() {
             preventCollision={false}
           >
             {state.boxes.filter((b) => !b.hidden).map((b, idx) => (
-              <div key={b.id} data-grid={(layouts as any)?.lg?.find((it: any) => String(it.i) === String(b.id)) || { i: b.id, x: 0, y: idx * 1, w: 1, h: 1 }}>
+              <div key={b.id} data-grid={(safeLayouts as any)?.lg?.find((it: any) => String(it.i) === String(b.id)) || { i: b.id, x: 0, y: idx * 1, w: 1, h: 1 }}>
                 <BoxCard id={b.id} />
               </div>
             ))}
