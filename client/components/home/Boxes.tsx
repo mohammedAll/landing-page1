@@ -37,15 +37,21 @@ export function BoxCard({ id, trigger = "click", showEditButton = false }: BoxPr
   const heightPx = box?.height || state.settings?.boxHeights?.small || 200;
   const [open, setOpen] = useState(false);
 
+  // Track pointer movement to avoid opening dialog when the user is dragging
+  const pointerState = React.useRef({ downX: 0, downY: 0, moved: false });
+
   if (!box) return null;
 
   const openIfAllowed = (e: React.MouseEvent) => {
     if (!modalEnabled) return;
+    // ignore if pointer moved (drag)
+    if (pointerState.current.moved) return;
     if (trigger === "click") setOpen(true);
   };
 
   const onDouble = (e: React.MouseEvent) => {
     if (!modalEnabled) return;
+    if (pointerState.current.moved) return;
     if (trigger === "double") setOpen(true);
   };
 
@@ -55,6 +61,20 @@ export function BoxCard({ id, trigger = "click", showEditButton = false }: BoxPr
         aria-haspopup="dialog"
         onClick={openIfAllowed}
         onDoubleClick={onDouble}
+        onPointerDown={(e: React.PointerEvent) => {
+          pointerState.current.downX = e.clientX;
+          pointerState.current.downY = e.clientY;
+          pointerState.current.moved = false;
+        }}
+        onPointerMove={(e: React.PointerEvent) => {
+          const dx = Math.abs(e.clientX - pointerState.current.downX);
+          const dy = Math.abs(e.clientY - pointerState.current.downY);
+          if (dx > 4 || dy > 4) pointerState.current.moved = true;
+        }}
+        onPointerUp={() => {
+          // reset shortly after pointer up
+          setTimeout(() => (pointerState.current.moved = false), 50);
+        }}
         className={cn(
           "group relative w-full border bg-white transition focus:outline-none focus:ring-2 focus:ring-brand-600 disabled:cursor-not-allowed",
           "overflow-hidden",
