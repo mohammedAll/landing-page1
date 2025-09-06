@@ -50,8 +50,10 @@ export default function BoxesAdmin() {
     setDrafts(state.boxes.map((b) => ({ ...b })));
   }, [state.boxes.length]);
 
-  const setDraft = (id: string, patch: any) =>
+  const setDraft = (id: string, patch: any) => {
     setDrafts((ds) => ds.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+    set({ boxes: state.boxes.map((b) => (b.id === id ? { ...b, ...patch } : b)) });
+  };
 
   const add = () => {
     const nb = {
