@@ -95,7 +95,16 @@ export default function BoxesAdmin() {
       merged[bp] = arr;
     }
 
-    set({ boxes: [...state.boxes, nb], settings: { ...(state.settings || {}), boxesLayouts: merged } as any });
+    try {
+      boxesApi.addBox(nb);
+      // Also persist new layouts
+      const cfg = JSON.parse(localStorage.getItem("site-config-v1") || "{}");
+      cfg.settings = { ...(cfg.settings || {}), boxesLayouts: merged };
+      localStorage.setItem("site-config-v1", JSON.stringify(cfg));
+      window.dispatchEvent(new CustomEvent("site-config-change", { detail: cfg }));
+    } catch (err) {
+      console.warn("Failed to add box", err);
+    }
   };
 
   const remove = (id: string) =>
