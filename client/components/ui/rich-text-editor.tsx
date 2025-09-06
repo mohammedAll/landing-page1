@@ -1,205 +1,140 @@
-import { useEffect, useRef, useState } from "react";
-import EmojiPicker, { EmojiClickData } from "emoji-picker-react";
-import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Bold,
-  Italic,
-  Underline,
-  List,
-  Heading3,
-  Type,
-  Smile,
-} from "lucide-react";
-
-interface RichTextEditorProps {
-  value: string;
-  onChange: (html: string) => void;
-  placeholder?: string;
-  className?: string;
-}
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Picker from "@emoji-mart/react";
+import data from "@emoji-mart/data";
 
 export function RichTextEditor({
   value,
   onChange,
-  placeholder = "Type your content...",
-  className = "",
-}: RichTextEditorProps) {
-  const [html, setHtml] = useState<string>(value || "");
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const editorRef = useRef<HTMLDivElement | null>(null);
+  className,
+}: {
+  value: string;
+  onChange: (html: string) => void;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [showEmoji, setShowEmoji] = useState(false);
 
   useEffect(() => {
-    setHtml(value || "");
+    if (!ref.current) return;
+    // Only update if external change differs from DOM (prevents caret jump)
+    if (ref.current.innerHTML !== value) ref.current.innerHTML = value || "";
   }, [value]);
 
-  const focusEditor = () => {
-    if (editorRef.current) {
-      editorRef.current.focus();
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (!t) return;
+      if (
+        ref.current &&
+        !ref.current.contains(t) &&
+        !(t.closest && t.closest(".rte-toolbar"))
+      )
+        setShowEmoji(false);
+    };
+    document.addEventListener("click", onDocClick);
+    return () => document.removeEventListener("click", onDocClick);
+  }, []);
+
+  const exec = (cmd: string, value?: string) => {
+    document.execCommand(cmd, false, value);
+    // Sync back
+    if (ref.current) onChange(ref.current.innerHTML);
+  };
+
+  const insertEmoji = (native: string) => {
+    // Insert at caret
+    const sel = window.getSelection();
+    if (sel && sel.getRangeAt && sel.rangeCount) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(document.createTextNode(native));
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
     }
+    if (ref.current) onChange(ref.current.innerHTML);
   };
-
-  const executeCommand = (command: string, value?: string) => {
-    focusEditor();
-    document.execCommand(command, false, value);
-    updateContent();
-  };
-
-  const updateContent = () => {
-    if (editorRef.current) {
-      const newHtml = editorRef.current.innerHTML;
-      setHtml(newHtml);
-      onChange(newHtml);
-    }
-  };
-
-  const insertEmoji = (emojiData: EmojiClickData) => {
-    focusEditor();
-    document.execCommand("insertText", false, emojiData.emoji);
-    updateContent();
-    setShowEmojiPicker(false);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    // Allow Ctrl+B, Ctrl+I, etc.
-    if (e.ctrlKey || e.metaKey) {
-      switch (e.key) {
-        case "b":
-          e.preventDefault();
-          executeCommand("bold");
-          break;
-        case "i":
-          e.preventDefault();
-          executeCommand("italic");
-          break;
-        case "u":
-          e.preventDefault();
-          executeCommand("underline");
-          break;
-      }
-    }
-  };
-
-  const toolbarButtons = [
-    {
-      command: "bold",
-      icon: Bold,
-      title: "Bold (Ctrl+B)",
-      isActive: () => document.queryCommandState("bold"),
-    },
-    {
-      command: "italic",
-      icon: Italic,
-      title: "Italic (Ctrl+I)",
-      isActive: () => document.queryCommandState("italic"),
-    },
-    {
-      command: "underline",
-      icon: Underline,
-      title: "Underline (Ctrl+U)",
-      isActive: () => document.queryCommandState("underline"),
-    },
-    {
-      command: "insertUnorderedList",
-      icon: List,
-      title: "Bullet List",
-      isActive: () => document.queryCommandState("insertUnorderedList"),
-    },
-    {
-      command: "formatBlock",
-      value: "h3",
-      icon: Heading3,
-      title: "Heading 3",
-      isActive: () => document.queryCommandValue("formatBlock") === "h3",
-    },
-    {
-      command: "formatBlock",
-      value: "p",
-      icon: Type,
-      title: "Paragraph",
-      isActive: () =>
-        document.queryCommandValue("formatBlock") === "p" ||
-        document.queryCommandValue("formatBlock") === "div",
-    },
-  ];
 
   return (
-    <div className={`border rounded-lg ${className}`}>
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-1 p-2 border-b bg-gray-50">
-        {toolbarButtons.map((button, index) => {
-          const Icon = button.icon;
-          return (
-            <Button
-              key={index}
-              variant="ghost"
-              size="sm"
-              title={button.title}
-              className="h-8 w-8 p-0"
-              onMouseDown={(e) => {
-                e.preventDefault(); // Prevent losing focus
-                executeCommand(button.command, button.value);
-              }}
-            >
-              <Icon className="h-4 w-4" />
-            </Button>
-          );
-        })}
-
-        {/* Emoji Picker */}
-        <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              title="Insert Emoji"
-              className="h-8 w-8 p-0"
-              onMouseDown={(e) => e.preventDefault()}
-            >
-              <Smile className="h-4 w-4" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <EmojiPicker
-              onEmojiClick={insertEmoji}
-              width={300}
-              height={400}
-              previewConfig={{ showPreview: false }}
-            />
-          </PopoverContent>
-        </Popover>
+    <div className={className}>
+      <div className="rte-toolbar mb-2 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
+          onClick={() => exec("bold")}
+        >
+          Bold
+        </button>
+        <button
+          type="button"
+          className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
+          onClick={() => exec("italic")}
+        >
+          Italic
+        </button>
+        <button
+          type="button"
+          className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
+          onClick={() => exec("underline")}
+        >
+          Underline
+        </button>
+        <button
+          type="button"
+          className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
+          onClick={() => exec("insertUnorderedList")}
+        >
+          Bullets
+        </button>
+        <button
+          type="button"
+          className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
+          onClick={() => exec("insertOrderedList")}
+        >
+          Numbers
+        </button>
+        <button
+          type="button"
+          className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
+          onClick={() => exec("formatBlock", "<h3>")}
+        >
+          H3
+        </button>
+        <button
+          type="button"
+          className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
+          onClick={() => exec("formatBlock", "<h4>")}
+        >
+          H4
+        </button>
+        <div className="relative">
+          <button
+            type="button"
+            className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
+            onClick={() => setShowEmoji((s) => !s)}
+          >
+            Emoji
+          </button>
+          {showEmoji && (
+            <div className="absolute z-20 mt-2">
+              <Picker
+                data={data}
+                onEmojiSelect={(e: any) => {
+                  insertEmoji(e.native);
+                }}
+                theme="light"
+              />
+            </div>
+          )}
+        </div>
       </div>
-
-      {/* Editor Content */}
       <div
-        ref={editorRef}
+        ref={ref}
         contentEditable
+        onInput={() => ref.current && onChange(ref.current.innerHTML)}
+        className="min-h-[120px] rounded border p-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 bg-white"
         suppressContentEditableWarning
-        className="min-h-[120px] p-3 text-sm focus:outline-none"
-        style={{
-          wordWrap: "break-word",
-          overflowWrap: "break-word",
-          whiteSpace: "pre-wrap",
-        }}
-        onInput={updateContent}
-        onKeyDown={handleKeyDown}
-        onBlur={updateContent}
-        dangerouslySetInnerHTML={{ __html: html }}
-        data-placeholder={placeholder}
       />
-
-      {/* Placeholder styling */}
-      <style>{`
-        [contenteditable]:empty:before {
-          content: attr(data-placeholder);
-          color: #9ca3af;
-          pointer-events: none;
-        }
-      `}</style>
     </div>
   );
 }
