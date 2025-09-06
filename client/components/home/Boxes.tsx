@@ -57,10 +57,16 @@ export function BoxCard({ id, trigger = "click", showEditButton = false }: BoxPr
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <button
+      <div
+        role="button"
         aria-haspopup="dialog"
+        tabIndex={modalEnabled ? 0 : -1}
         onClick={openIfAllowed}
         onDoubleClick={onDouble}
+        onKeyDown={(e: React.KeyboardEvent) => {
+          if (!modalEnabled) return;
+          if (e.key === "Enter" || e.key === " ") setOpen(true);
+        }}
         onPointerDown={(e: React.PointerEvent) => {
           pointerState.current.downX = e.clientX;
           pointerState.current.downY = e.clientY;
@@ -86,7 +92,7 @@ export function BoxCard({ id, trigger = "click", showEditButton = false }: BoxPr
             ? computeShadow(box.shadow.intensity, box.shadow.direction)
             : undefined,
         }}
-        disabled={!modalEnabled}
+        aria-disabled={!modalEnabled}
       >
         {/* Image on top with controlled height */}
         {box.imageUrl && (
@@ -141,7 +147,7 @@ export function BoxCard({ id, trigger = "click", showEditButton = false }: BoxPr
             </button>
           )}
         </div>
-      </button>
+      </div>
 
       <DialogContent
         aria-describedby={`dialog-desc-${id}`}
