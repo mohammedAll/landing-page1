@@ -128,24 +128,64 @@ export default function BoxesAdmin() {
     return Math.max(2, Math.round(px / rowHeight));
   }
 
-  function ensureLayoutsFromBoxes(): Layouts {
-    const existing = (state.settings as any)?.boxesLayouts as Layouts | undefined;
-    if (existing && Object.keys(existing).length) return existing;
-    const make = (bp: keyof typeof cols) =>
-      state.boxes.map((b, i) => ({
-        i: b.id,
-        x: (i * sizeToW(b.size, bp)) % cols[bp],
-        y: Infinity,
-        w: sizeToW(b.size, bp),
-        h: heightToH(b.height),
-      }));
-    return { lg: make("lg"), md: make("md"), sm: make("sm"), xs: make("xs"), xxs: make("xxs") } as Layouts;
+  function normalizeLayouts(raw: any): Layouts {
+    const out: Partial<Layouts> = {};
+    const keys = Object.keys(cols) as Array<keyof typeof cols>;
+    const existing = raw || {};
+
+    for (const bp of keys) {
+      const arr = Array.isArray(existing[bp]) ? existing[bp] : [];
+      const mapById: Record<string, any> = {};
+      for (const entry of arr) {
+        if (!entry || typeof entry !== "object") continue;
+        mapById[String(entry.i)] = entry;
+      }
+
+      const items = state.boxes.map((b, i) => {
+        const e = mapById[b.id];
+        const defaultX = (i * sizeToW(b.size, bp)) % cols[bp];
+        const defaultW = sizeToW(b.size, bp);
+        const defaultH = heightToH(b.height);
+        const x = Number(e?.x);
+        const y = Number(e?.y);
+        const w = Number(e?.w);
+        const h = Number(e?.h);
+        return {
+          i: b.id,
+          x: Number.isFinite(x) ? x : defaultX,
+          y: Number.isFinite(y) ? y : Infinity,
+          w: Number.isFinite(w) ? Math.max(1, Math.min(cols[bp], w)) : Math.max(1, Math.min(cols[bp], defaultW)),
+          h: Number.isFinite(h) ? Math.max(1, h) : Math.max(1, defaultH),
+        };
+      });
+
+      out[bp] = items as any;
+    }
+
+    return out as Layouts;
   }
 
-  const layouts = useMemo(() => ensureLayoutsFromBoxes(), [state.boxes.length]);
+  function ensureLayoutsFromBoxes(): Layouts {
+    const existing = (state.settings as any)?.boxesLayouts as Layouts | undefined;
+    const normalized = normalizeLayouts(existing);
+    return normalized;
+  }
+
+  const layouts = useMemo(() => ensureLayoutsFromBoxes(), [state.boxes.length, JSON.stringify(state.settings?.boxesLayouts || {})]);
 
   const onLayoutsChange = (ls: Layouts) => {
-    set({ settings: { ...(state.settings || {}), boxesLayouts: ls } as any });
+    // sanitize numeric values before saving
+    const sanitized: any = {};
+    for (const k in ls) {
+      sanitized[k] = (ls as any)[k]?.map((it: any) => ({
+        i: String(it.i),
+        x: Number(it.x) || 0,
+        y: Number(it.y) || 0,
+        w: Math.max(1, Number(it.w) || 1),
+        h: Math.max(1, Number(it.h) || 1),
+      }));
+    }
+    set({ settings: { ...(state.settings || {}), boxesLayouts: sanitized } as any });
   };
 
   return (
