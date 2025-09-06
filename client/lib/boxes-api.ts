@@ -96,6 +96,10 @@ export function deleteBox(id: string) {
 // Expose future API toggle placeholder
 export const useRemote = false;
 export async function fetchBoxesFromApi() {
+  // If remote API not enabled, return localStorage-backed boxes
+  if (!useRemote) {
+    return getBoxes();
+  }
   // placeholder for switching to real API later
   const res = await fetch("/admin/boxes");
   if (!res.ok) throw new Error("Failed to fetch");
