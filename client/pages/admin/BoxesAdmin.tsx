@@ -306,13 +306,14 @@ export default function BoxesAdmin() {
             rowHeight={rowHeight}
             margin={[16, 16] as any}
             containerPadding={[0, 0] as any}
-            compactType="vertical"
+            compactType={null}
             isResizable
             isDraggable
             isBounded={true}
             resizeHandles={["s","w","e","n","sw","se","nw","ne"]}
             onLayoutsChange={onLayoutsChange}
-            preventCollision={true}
+            preventCollision={false}
+            allowOverlap={false}
           >
             {state.boxes.filter((b) => !b.hidden).map((b, idx) => {
               const lg = ((safeLayouts as any)?.lg || []).find((it: any) => String(it.i) === String(b.id));
