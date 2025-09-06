@@ -61,6 +61,7 @@ export type Box = {
   shadow?: BoxShadow;
   background?: BoxBackground;
   hidden?: boolean;
+  textColor?: string;
 };
 export type Logo = { id: string; url: string; href?: string; hidden?: boolean };
 
