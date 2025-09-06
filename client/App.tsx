@@ -66,24 +66,41 @@ class ErrorBoundary extends React.Component<
   }
 }
 
+function RootLayout() {
+  return (
+    <div className="min-h-screen flex flex-col" id="app-root-bg">
+      <SiteHeader />
+      <main className="flex-1">
+        <Outlet />
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
 const router = createBrowserRouter([
-  { path: "/", element: <Index /> },
   {
-    path: "/admin",
-    element: <AdminLayout />,
+    element: <RootLayout />,
     children: [
-      { index: true, element: <DashboardAdmin /> },
-      { path: "slider", element: <SliderAdmin /> },
-      { path: "boxes", element: <BoxesAdmin /> },
-      { path: "logos", element: <LogosAdmin /> },
-      { path: "contact", element: <ContactAdmin /> },
-      { path: "header", element: <HeaderAdmin /> },
-      { path: "footer", element: <FooterAdmin /> },
-      { path: "colors", element: <ColorsAdmin /> },
-      { path: "settings", element: <SettingsAdmin /> },
+      { index: true, element: <Index /> },
+      {
+        path: "admin",
+        element: <AdminLayout />,
+        children: [
+          { index: true, element: <DashboardAdmin /> },
+          { path: "slider", element: <SliderAdmin /> },
+          { path: "boxes", element: <BoxesAdmin /> },
+          { path: "logos", element: <LogosAdmin /> },
+          { path: "contact", element: <ContactAdmin /> },
+          { path: "header", element: <HeaderAdmin /> },
+          { path: "footer", element: <FooterAdmin /> },
+          { path: "colors", element: <ColorsAdmin /> },
+          { path: "settings", element: <SettingsAdmin /> },
+        ],
+      },
+      { path: "*", element: <NotFound /> },
     ],
   },
-  { path: "*", element: <NotFound /> },
 ]);
 
 const App = () => (
@@ -94,13 +111,7 @@ const App = () => (
         <Sonner />
         <SiteConfigProvider>
           <ErrorBoundary>
-            <div className="min-h-screen flex flex-col" id="app-root-bg">
-              <SiteHeader />
-              <main className="flex-1">
-                <RouterProvider router={router} />
-              </main>
-              <SiteFooter />
-            </div>
+            <RouterProvider router={router} />
           </ErrorBoundary>
         </SiteConfigProvider>
       </ThemeProvider>
