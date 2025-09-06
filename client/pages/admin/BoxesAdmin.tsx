@@ -322,6 +322,7 @@ export default function BoxesAdmin() {
             isDraggable
             isBounded={true}
             resizeHandles={["s","w","e","n","sw","se","nw","ne"]}
+            onLayoutChange={handleLayoutChange}
             onLayoutsChange={onLayoutsChange}
             preventCollision={false}
             allowOverlap={false}
