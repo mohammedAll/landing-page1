@@ -53,7 +53,12 @@ export default function BoxesAdmin() {
 
   const setDraft = (id: string, patch: any) => {
     setDrafts((ds) => ds.map((d) => (d.id === id ? { ...d, ...patch } : d)));
-    set({ boxes: state.boxes.map((b) => (b.id === id ? { ...b, ...patch } : b)) });
+    // Persist live preview to localStorage via boxes API
+    try {
+      boxesApi.updateBox(id, patch);
+    } catch (err) {
+      console.warn("Failed to persist draft", err);
+    }
   };
 
   const add = () => {
