@@ -75,7 +75,21 @@ export default function BoxesAdmin() {
         radius: 16,
       },
     };
-    set({ boxes: [...state.boxes, nb] });
+
+    // Ensure layouts have a default entry for the new box across breakpoints
+    const existing = (state.settings as any)?.boxesLayouts || {};
+    const bps = ["lg", "md", "sm", "xs", "xxs"];
+    const merged: any = {};
+    for (const bp of bps) {
+      const arr = Array.isArray(existing[bp]) ? existing[bp].slice() : [];
+      // only push if not present
+      if (!arr.find((it: any) => String(it?.i) === String(nb.id))) {
+        arr.push({ i: nb.id, x: 0, y: 0, w: 2, h: 2 });
+      }
+      merged[bp] = arr;
+    }
+
+    set({ boxes: [...state.boxes, nb], settings: { ...(state.settings || {}), boxesLayouts: merged } as any });
   };
 
   const remove = (id: string) =>
