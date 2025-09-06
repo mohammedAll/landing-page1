@@ -15,7 +15,6 @@ import "react-resizable/css/styles.css";
 import { BoxCard } from "@/components/home/Boxes";
 import { SketchPicker } from "react-color";
 
-const ResponsiveGridLayout = WidthProvider(Responsive);
 import {
   AdminPageHeader,
   AdminCard,
@@ -28,6 +27,7 @@ import {
   AdminEmptyState,
   AdminFormGroup,
 } from "@/components/admin/AdminUI";
+const ResponsiveGridLayout = WidthProvider(Responsive);
 
 function expandShortHex(hex?: string): string | undefined {
   if (!hex) return hex;
