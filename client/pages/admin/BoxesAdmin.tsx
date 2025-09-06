@@ -187,14 +187,29 @@ export default function BoxesAdmin() {
 
   const layouts = useMemo(() => ensureLayoutsFromBoxes(), [state.boxes.length, JSON.stringify(state.settings?.boxesLayouts || {})]);
 
+  // Create a fully numeric safe copy of layouts to pass to RGL and for child data-grid
+  const safeLayouts = useMemo(() => {
+    const safe: any = {};
+    for (const k of Object.keys(layouts || {})) {
+      safe[k] = (layouts as any)[k]?.map((it: any, idx: number) => ({
+        i: String(it?.i ?? idx),
+        x: Number.isFinite(Number(it?.x)) ? Number(it.x) : 0,
+        y: Number.isFinite(Number(it?.y)) ? Number(it.y) : 0,
+        w: Number.isFinite(Number(it?.w)) ? Math.max(1, Number(it.w)) : 1,
+        h: Number.isFinite(Number(it?.h)) ? Math.max(1, Number(it.h)) : 1,
+      })) || [];
+    }
+    return safe as Layouts;
+  }, [layouts]);
+
   const onLayoutsChange = (ls: Layouts) => {
     // sanitize numeric values before saving
     const sanitized: any = {};
     for (const k in ls) {
       sanitized[k] = (ls as any)[k]?.map((it: any) => ({
         i: String(it.i),
-        x: Number(it.x) || 0,
-        y: Number(it.y) || 0,
+        x: Number.isFinite(Number(it.x)) ? Number(it.x) : 0,
+        y: Number.isFinite(Number(it.y)) ? Number(it.y) : 0,
         w: Math.max(1, Number(it.w) || 1),
         h: Math.max(1, Number(it.h) || 1),
       }));
