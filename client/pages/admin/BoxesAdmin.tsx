@@ -312,15 +312,16 @@ export default function BoxesAdmin() {
             rowHeight={rowHeight}
             margin={[16, 16] as any}
             containerPadding={[0, 0] as any}
-            compactType={null}
+            compactType="vertical"
             isResizable
             isDraggable
             isBounded={true}
             resizeHandles={["s","w","e","n","sw","se","nw","ne"]}
+            onLayoutChange={handleLayoutChange}
             onBreakpointChange={(bp) => setCurrentBp(bp as any)}
             onDragStop={(layout) => persistLayoutsForBreakpoint(currentBp, layout)}
             onResizeStop={(layout) => persistLayoutsForBreakpoint(currentBp, layout)}
-            preventCollision={false}
+            preventCollision={true}
             allowOverlap={false}
           >
             {state.boxes.filter((b) => !b.hidden).map((b, idx) => {
