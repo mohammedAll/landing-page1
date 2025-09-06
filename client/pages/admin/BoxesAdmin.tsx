@@ -243,6 +243,17 @@ export default function BoxesAdmin() {
     set({ settings: { ...(state.settings || {}), boxesLayouts: sanitized } as any });
   };
 
+  // ResponsiveGridLayout sometimes emits onLayoutChange (singular) per breakpoint.
+  // Accept both full layouts object and single-layout callbacks and normalize.
+  const handleLayoutChange = (layout: any, allLayouts?: Layouts) => {
+    if (allLayouts && typeof allLayouts === 'object') {
+      onLayoutsChange(allLayouts);
+    } else if (Array.isArray(layout)) {
+      // fallback: assume lg breakpoint
+      onLayoutsChange({ lg: layout });
+    }
+  };
+
   return (
     <div className="space-y-8">
       <AdminPageHeader
