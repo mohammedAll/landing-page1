@@ -98,6 +98,7 @@ export function BoxCard({ id }: BoxProps) {
         </button>
       </DialogTrigger>
       <DialogContent
+        aria-describedby={`dialog-desc-${id}`}
         className="md:max-w-2xl lg:max-w-3xl max-h-[80vh] overflow-y-auto"
         style={{
           background: modalStyle.bg || undefined,
@@ -108,6 +109,10 @@ export function BoxCard({ id }: BoxProps) {
             : undefined,
         }}
       >
+        {/* Hidden description for accessibility to satisfy Radix warning */}
+        <div id={`dialog-desc-${id}`} className="sr-only">
+          {box.description ? (typeof box.description === 'string' ? box.description.replace(/<[^>]+>/g, '').slice(0, 200) : box.title) : box.title}
+        </div>
         <DialogHeader className="pb-4">
           <DialogTitle className="text-xl font-semibold leading-tight break-words">
             {box.title ?? "No Title"}
