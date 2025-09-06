@@ -107,19 +107,30 @@ export default function BoxesAdmin() {
     }
   };
 
-  const remove = (id: string) =>
-    set({ boxes: state.boxes.filter((b) => b.id !== id) });
-  const toggle = (id: string) =>
-    set({
-      boxes: state.boxes.map((b) =>
-        b.id === id ? { ...b, hidden: !b.hidden } : b,
-      ),
-    });
+  const remove = (id: string) => {
+    try {
+      boxesApi.deleteBox(id);
+    } catch (err) {
+      console.warn("Failed to delete box", err);
+    }
+  };
+  const toggle = (id: string) => {
+    try {
+      const b = state.boxes.find((bb) => bb.id === id);
+      boxesApi.updateBox(id, { hidden: !b?.hidden });
+    } catch (err) {
+      console.warn("Failed to toggle box", err);
+    }
+  };
 
   const apply = (id: string) => {
     const draft = drafts.find((d) => d.id === id);
     if (!draft) return;
-    set({ boxes: state.boxes.map((b) => (b.id === id ? draft : b)) });
+    try {
+      boxesApi.updateBox(id, draft as any);
+    } catch (err) {
+      console.warn("Failed to apply draft", err);
+    }
   };
 
   const onDragStart = (i: number) => setDragIdx(i);
