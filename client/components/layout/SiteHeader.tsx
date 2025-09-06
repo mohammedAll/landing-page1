@@ -76,8 +76,8 @@ export default function SiteHeader() {
     >
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 py-4 flex items-center justify-between h-[70px]">
         {/* Logo */}
-        <a
-          href="/"
+        <Link
+          to="/"
           className="flex items-center gap-2 font-extrabold text-lg sm:text-xl text-neutral-900 z-20 relative"
         >
           {state.header.logoUrl ? (
@@ -92,7 +92,7 @@ export default function SiteHeader() {
           <span className="truncate max-w-[150px] sm:max-w-none">
             {state.header.logoText}
           </span>
-        </a>
+        </Link>
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-4 lg:gap-6 text-sm text-neutral-700">
