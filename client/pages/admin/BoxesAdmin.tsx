@@ -13,6 +13,7 @@ import { Responsive, WidthProvider, type Layouts } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import { BoxCard } from "@/components/home/Boxes";
+import { SketchPicker } from "react-color";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 import {
