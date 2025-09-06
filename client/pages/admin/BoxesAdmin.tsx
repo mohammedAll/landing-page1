@@ -249,7 +249,32 @@ export default function BoxesAdmin() {
           }
           <ResponsiveGridLayout
             className="layout"
-            layouts={safeLayouts}
+            layouts={(() => {
+              // Build layouts aligned with visible boxes order to avoid mismatches
+              const out: any = {};
+              const visible = state.boxes.filter((b) => !b.hidden);
+              for (const bp of Object.keys(safeLayouts || {})) {
+                const arr: any[] = [];
+                for (let i = 0; i < visible.length; i++) {
+                  const b = visible[i];
+                  const found = (safeLayouts as any)[bp]?.find((it: any) => String(it.i) === String(b.id));
+                  if (found) {
+                    arr.push({
+                      i: String(found.i),
+                      x: Number.isFinite(Number(found.x)) ? Number(found.x) : 0,
+                      y: Number.isFinite(Number(found.y)) ? Number(found.y) : i,
+                      w: Number.isFinite(Number(found.w)) ? Math.max(1, Number(found.w)) : 1,
+                      h: Number.isFinite(Number(found.h)) ? Math.max(1, Number(found.h)) : 1,
+                    });
+                  } else {
+                    // default placement
+                    arr.push({ i: String(b.id), x: 0, y: i, w: 1, h: 1 });
+                  }
+                }
+                out[bp] = arr;
+              }
+              return out;
+            })()}
             breakpoints={breakpoints as any}
             cols={cols as any}
             rowHeight={rowHeight}
@@ -262,11 +287,15 @@ export default function BoxesAdmin() {
             onLayoutsChange={onLayoutsChange}
             preventCollision={false}
           >
-            {state.boxes.filter((b) => !b.hidden).map((b, idx) => (
-              <div key={b.id} data-grid={(safeLayouts as any)?.lg?.find((it: any) => String(it.i) === String(b.id)) || { i: b.id, x: 0, y: idx * 1, w: 1, h: 1 }}>
-                <BoxCard id={b.id} />
-              </div>
-            ))}
+            {state.boxes.filter((b) => !b.hidden).map((b, idx) => {
+              const lg = ((safeLayouts as any)?.lg || []).find((it: any) => String(it.i) === String(b.id));
+              const item = lg || { i: b.id, x: 0, y: idx, w: 1, h: 1 };
+              return (
+                <div key={b.id} data-grid={{ i: String(item.i), x: Number(item.x) || 0, y: Number(item.y) || idx, w: Number(item.w) || 1, h: Number(item.h) || 1 }}>
+                  <BoxCard id={b.id} />
+                </div>
+              );
+            })}
           </ResponsiveGridLayout>
         </div>
       </AdminCard>
