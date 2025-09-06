@@ -397,6 +397,7 @@ function sanitizeConfig(data: SiteConfig): SiteConfig {
       contactSectionBg: fix(theme.contactSectionBg),
       boxDefaultBg: fix(theme.boxDefaultBg),
     },
+    settings: fixedSettings,
   } as SiteConfig;
 }
 
