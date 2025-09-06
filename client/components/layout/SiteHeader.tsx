@@ -169,13 +169,13 @@ export default function SiteHeader() {
                   </span>
                 )}
               </a>
-              <a
-                href="/admin"
+              <Link
+                to="/admin"
                 className="inline-block px-4 py-2 text-sm rounded-lg bg-neutral-100 hover:bg-neutral-200 transition-colors"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Admin Panel
-              </a>
+              </Link>
             </nav>
           </div>
         )}
