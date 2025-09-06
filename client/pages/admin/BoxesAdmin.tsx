@@ -309,16 +309,17 @@ export default function BoxesAdmin() {
             compactType="vertical"
             isResizable
             isDraggable
+            isBounded={true}
             resizeHandles={["s","w","e","n","sw","se","nw","ne"]}
             onLayoutsChange={onLayoutsChange}
-            preventCollision={false}
+            preventCollision={true}
           >
             {state.boxes.filter((b) => !b.hidden).map((b, idx) => {
               const lg = ((safeLayouts as any)?.lg || []).find((it: any) => String(it.i) === String(b.id));
               const item = lg || { i: b.id, x: 0, y: idx, w: 1, h: 1 };
               return (
                 <div key={b.id} data-grid={{ i: String(item.i), x: Number(item.x) || 0, y: Number(item.y) || idx, w: Number(item.w) || 1, h: Number(item.h) || 1 }}>
-                  <BoxCard id={b.id} />
+                  <BoxCard id={b.id} trigger={"double"} showEditButton={true} />
                 </div>
               );
             })}
