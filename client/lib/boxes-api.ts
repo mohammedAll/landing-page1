@@ -1,6 +1,7 @@
 import type { SiteConfig, Box } from "@/state/site-config";
 
 const KEY = "site-config-v1";
+const KEY_BOXES = "boxes";
 
 function readConfig(): SiteConfig | null {
   try {
@@ -23,41 +24,74 @@ function saveConfig(cfg: SiteConfig) {
   } catch {}
 }
 
+function readBoxesOnly(): Box[] {
+  try {
+    const raw = localStorage.getItem(KEY_BOXES);
+    if (!raw) return [];
+    return JSON.parse(raw) as Box[];
+  } catch {
+    return [];
+  }
+}
+
+function saveBoxesOnly(boxes: Box[]) {
+  try {
+    localStorage.setItem(KEY_BOXES, JSON.stringify(boxes));
+  } catch (err) {
+    console.warn("Failed to save boxes to localStorage", err);
+  }
+  // Also update site-config-v1 to keep app in sync
+  try {
+    const cfg = readConfig() || ({} as SiteConfig);
+    const next: SiteConfig = { ...cfg, boxes } as SiteConfig;
+    saveConfig(next);
+  } catch (err) {
+    // ignore
+  }
+}
+
 export function getBoxes(): Box[] {
+  const boxes = readBoxesOnly();
+  if (boxes && boxes.length) return boxes;
   const cfg = readConfig();
   return (cfg && Array.isArray(cfg.boxes) ? cfg.boxes : []) as Box[];
 }
 
 export function setBoxes(boxes: Box[]) {
-  const cfg = readConfig() || ({} as SiteConfig);
-  const next: SiteConfig = { ...cfg, boxes } as SiteConfig;
-  saveConfig(next);
+  saveBoxesOnly(boxes);
 }
 
 export function addBox(box: Box) {
-  const cfg = readConfig() || ({} as SiteConfig);
-  const arr = Array.isArray(cfg.boxes) ? cfg.boxes.slice() : [];
+  const arr = readBoxesOnly();
   arr.push(box);
-  const next: SiteConfig = { ...cfg, boxes: arr } as SiteConfig;
-  saveConfig(next);
+  saveBoxesOnly(arr);
 }
 
 export function updateBox(id: string, patch: Partial<Box>) {
-  const cfg = readConfig() || ({} as SiteConfig);
-  const arr = Array.isArray(cfg.boxes) ? cfg.boxes.slice() : [];
+  const arr = readBoxesOnly();
   const idx = arr.findIndex((b) => b.id === id);
-  if (idx === -1) return;
+  if (idx === -1) {
+    // fallback to updating in site-config if boxes-only not present
+    const cfg = readConfig();
+    if (cfg && Array.isArray(cfg.boxes)) {
+      const idx2 = cfg.boxes.findIndex((b) => b.id === id);
+      if (idx2 !== -1) {
+        cfg.boxes[idx2] = { ...cfg.boxes[idx2], ...patch } as Box;
+        saveConfig(cfg);
+      }
+    }
+    return;
+  }
   arr[idx] = { ...arr[idx], ...patch } as Box;
-  const next: SiteConfig = { ...cfg, boxes: arr } as SiteConfig;
-  saveConfig(next);
+  saveBoxesOnly(arr);
 }
 
 export function deleteBox(id: string) {
-  const cfg = readConfig() || ({} as SiteConfig);
-  const arr = Array.isArray(cfg.boxes) ? cfg.boxes.filter((b) => b.id !== id) : [];
-  const next: SiteConfig = { ...cfg, boxes: arr } as SiteConfig;
-  saveConfig(next);
+  const arr = readBoxesOnly();
+  const next = arr.filter((b) => b.id !== id);
+  saveBoxesOnly(next);
 }
+
 
 // Expose future API toggle placeholder
 export const useRemote = false;
