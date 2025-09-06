@@ -9,6 +9,12 @@ import {
   Trash2,
 } from "lucide-react";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { Responsive, WidthProvider, type Layouts } from "react-grid-layout";
+import "react-grid-layout/css/styles.css";
+import "react-resizable/css/styles.css";
+import { BoxCard } from "@/components/home/Boxes";
+
+const ResponsiveGridLayout = WidthProvider(Responsive);
 import {
   AdminPageHeader,
   AdminCard,
@@ -103,6 +109,42 @@ export default function BoxesAdmin() {
     [state.boxes, drafts],
   );
 
+  const rowHeight = 40;
+  const breakpoints = { lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 } as const;
+  const cols = { lg: 12, md: 10, sm: 8, xs: 4, xxs: 1 } as const;
+
+  function sizeToW(size?: string, bp: keyof typeof cols = "lg"): number {
+    const total = cols[bp];
+    if (size === "large") return total;
+    if (size === "medium") return Math.max(2, Math.round(total / 2));
+    return Math.max(1, Math.round(total / 4));
+  }
+
+  function heightToH(h?: number): number {
+    const px = typeof h === "number" ? h : 200;
+    return Math.max(2, Math.round(px / rowHeight));
+  }
+
+  function ensureLayoutsFromBoxes(): Layouts {
+    const existing = (state.settings as any)?.boxesLayouts as Layouts | undefined;
+    if (existing && Object.keys(existing).length) return existing;
+    const make = (bp: keyof typeof cols) =>
+      state.boxes.map((b, i) => ({
+        i: b.id,
+        x: (i * sizeToW(b.size, bp)) % cols[bp],
+        y: Infinity,
+        w: sizeToW(b.size, bp),
+        h: heightToH(b.height),
+      }));
+    return { lg: make("lg"), md: make("md"), sm: make("sm"), xs: make("xs"), xxs: make("xxs") } as Layouts;
+  }
+
+  const layouts = useMemo(() => ensureLayoutsFromBoxes(), [state.boxes.length]);
+
+  const onLayoutsChange = (ls: Layouts) => {
+    set({ settings: { ...(state.settings || {}), boxesLayouts: ls } as any });
+  };
+
   return (
     <div className="space-y-8">
       <AdminPageHeader
@@ -121,6 +163,38 @@ export default function BoxesAdmin() {
           </div>
         }
       />
+
+      <AdminCard className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-lg font-semibold">Live Preview</div>
+            <div className="text-sm text-gray-600">Drag to move, resize from edges/corners. Responsive by breakpoint.</div>
+          </div>
+        </div>
+        <div>
+          <ResponsiveGridLayout
+            className="layout"
+            layouts={layouts}
+            breakpoints={breakpoints as any}
+            cols={cols as any}
+            rowHeight={rowHeight}
+            margin={[16, 16] as any}
+            containerPadding={[0, 0] as any}
+            compactType="vertical"
+            isResizable
+            isDraggable
+            resizeHandles={["s","w","e","n","sw","se","nw","ne"]}
+            onLayoutsChange={onLayoutsChange}
+            preventCollision={false}
+          >
+            {state.boxes.filter((b) => !b.hidden).map((b) => (
+              <div key={b.id} data-grid={{ i: b.id }}>
+                <BoxCard id={b.id} />
+              </div>
+            ))}
+          </ResponsiveGridLayout>
+        </div>
+      </AdminCard>
 
       <div className="space-y-6">
         {items.map(({ live, draft }, i) => (
