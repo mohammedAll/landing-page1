@@ -609,6 +609,16 @@ export default function BoxesAdmin() {
 
               <div className="space-y-3">
                 <div className="space-y-2">
+                  <label className="text-sm">Text Color</label>
+                  <input
+                    type="color"
+                    value={draft.textColor || "#111111"}
+                    onChange={(e) =>
+                      setDraft(live.id, { textColor: expandShortHex(e.target.value) || e.target.value })
+                    }
+                  />
+                </div>
+                <div className="space-y-2">
                   <label className="text-sm">Modal Styles</label>
                   <div className="flex items-center gap-2">
                     <span className="text-xs">BG</span>
