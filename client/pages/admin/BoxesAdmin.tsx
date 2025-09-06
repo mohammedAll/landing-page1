@@ -240,7 +240,19 @@ export default function BoxesAdmin() {
         h: Math.max(1, Number(it.h) || 1),
       }));
     }
-    set({ settings: { ...(state.settings || {}), boxesLayouts: sanitized } as any });
+
+    // Avoid causing re-render loops: only update site config if layouts changed
+    try {
+      const current = (state.settings as any)?.boxesLayouts || {};
+      const curStr = JSON.stringify(current);
+      const nextStr = JSON.stringify(sanitized);
+      if (curStr !== nextStr) {
+        set({ settings: { ...(state.settings || {}), boxesLayouts: sanitized } as any });
+      }
+    } catch (err) {
+      // Fallback to blind set if stringify fails for some reason
+      set({ settings: { ...(state.settings || {}), boxesLayouts: sanitized } as any });
+    }
   };
 
   // ResponsiveGridLayout sometimes emits onLayoutChange (singular) per breakpoint.
