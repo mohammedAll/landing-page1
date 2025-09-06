@@ -119,12 +119,12 @@ export default function SiteHeader() {
               </span>
             )}
           </a>
-          <a
-            href="/admin"
+          <Link
+            to="/admin"
             className="text-xs px-3 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200"
           >
             Admin
-          </a>
+          </Link>
         </nav>
 
         {/* Mobile Menu Button */}
