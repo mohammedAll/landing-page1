@@ -418,20 +418,20 @@ export default function BoxesAdmin() {
                       <option value="image">Image</option>
                     </select>
                     {draft.background?.kind === "color" && (
-                      <input
-                        type="color"
-                        value={(draft.background as any).color || "#f3f4f6"}
-                        onChange={(e) =>
-                          setDraft(live.id, {
-                            background: {
-                              kind: "color",
-                              color:
-                                expandShortHex(e.target.value) ||
-                                e.target.value,
-                            } as any,
-                          })
-                        }
-                      />
+                      <div className="mt-2">
+                        <SketchPicker
+                          color={(draft.background as any).color || "#f3f4f6"}
+                          onChange={(c) =>
+                            setDraft(live.id, {
+                              background: {
+                                kind: "color",
+                                color: c.hex,
+                              } as any,
+                            })
+                          }
+                          disableAlpha
+                        />
+                      </div>
                     )}
                     {draft.background?.kind === "gradient" && (
                       <div className="flex items-center gap-2">
