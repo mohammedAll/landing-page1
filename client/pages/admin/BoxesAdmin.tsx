@@ -336,6 +336,8 @@ export default function BoxesAdmin() {
             resizeHandles={["s","w","e","n","sw","se","nw","ne"]}
             onLayoutChange={handleLayoutChange}
             onLayoutsChange={onLayoutsChange}
+            onDragStop={(layout) => handleLayoutChange(layout)}
+            onResizeStop={(layout) => handleLayoutChange(layout)}
             preventCollision={false}
             allowOverlap={false}
           >
