@@ -11,6 +11,7 @@ import {
   Clock,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 function StatCard({
   title,
@@ -186,8 +187,8 @@ export default function DashboardAdmin() {
             </h3>
           </div>
           <div className="space-y-3">
-            <a
-              href="/admin/boxes"
+            <Link
+              to="/admin/boxes"
               className="block p-3 border border-gray-200 rounded-lg hover:border-brand-300 hover:bg-brand-50 transition-colors group"
             >
               <div className="flex items-center space-x-3">
@@ -199,10 +200,10 @@ export default function DashboardAdmin() {
                   </p>
                 </div>
               </div>
-            </a>
+            </Link>
 
-            <a
-              href="/admin/contact"
+            <Link
+              to="/admin/contact"
               className="block p-3 border border-gray-200 rounded-lg hover:border-brand-300 hover:bg-brand-50 transition-colors group"
             >
               <div className="flex items-center space-x-3">
@@ -214,10 +215,10 @@ export default function DashboardAdmin() {
                   </p>
                 </div>
               </div>
-            </a>
+            </Link>
 
-            <a
-              href="/admin/colors"
+            <Link
+              to="/admin/colors"
               className="block p-3 border border-gray-200 rounded-lg hover:border-brand-300 hover:bg-brand-50 transition-colors group"
             >
               <div className="flex items-center space-x-3">
@@ -229,7 +230,7 @@ export default function DashboardAdmin() {
                   </p>
                 </div>
               </div>
-            </a>
+            </Link>
           </div>
         </AdminCard>
 

@@ -61,6 +61,7 @@ export type Box = {
   shadow?: BoxShadow;
   background?: BoxBackground;
   hidden?: boolean;
+  textColor?: string;
 };
 export type Logo = { id: string; url: string; href?: string; hidden?: boolean };
 
@@ -152,6 +153,7 @@ export type SettingsConfig = {
   };
   boxHeights?: { small: number; medium: number; large: number };
   contactEmail?: string;
+  boxesLayouts?: any;
 };
 
 export type SliderConfig = {
@@ -327,6 +329,38 @@ function sanitizeConfig(data: SiteConfig): SiteConfig {
     ...footer,
   };
 
+  // Normalize saved boxes layouts to ensure numeric values
+  const normalizeSavedLayouts = (raw: any): any => {
+    if (!raw || typeof raw !== "object") return undefined;
+    const out: any = {};
+    for (const k of Object.keys(raw)) {
+      const arr = Array.isArray(raw[k]) ? raw[k] : [];
+      out[k] = arr
+        .filter((it: any) => it && (it.i || it.i === 0))
+        .map((it: any, idx: number) => ({
+          i: String(it.i || idx),
+          x: Number.isFinite(Number(it.x)) ? Number(it.x) : 0,
+          y: Number.isFinite(Number(it.y)) ? Number(it.y) : 0,
+          w: Number.isFinite(Number(it.w)) ? Math.max(1, Number(it.w)) : 1,
+          h: Number.isFinite(Number(it.h)) ? Math.max(1, Number(it.h)) : 1,
+        }));
+    }
+    return out;
+  };
+
+  const settings = (data.settings || {}) as SettingsConfig;
+  const fixedSettings: SettingsConfig = {
+    sectionPadding: settings.sectionPadding || {
+      hero: 24,
+      boxes: 24,
+      logos: 16,
+      contact: 32,
+    },
+    boxHeights: settings.boxHeights || { small: 200, medium: 200, large: 280 },
+    contactEmail: settings.contactEmail || "",
+    boxesLayouts: normalizeSavedLayouts(settings.boxesLayouts),
+  };
+
   // Slider defaults
   const slider = (data.slider || {
     widthPercent: 100,
@@ -368,6 +402,7 @@ function sanitizeConfig(data: SiteConfig): SiteConfig {
       contactSectionBg: fix(theme.contactSectionBg),
       boxDefaultBg: fix(theme.boxDefaultBg),
     },
+    settings: fixedSettings,
   } as SiteConfig;
 }
 

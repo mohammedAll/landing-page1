@@ -1,4 +1,5 @@
 import { useSiteConfig } from "@/state/site-config";
+import * as boxesApi from "@/lib/boxes-api";
 import { useEffect, useMemo, useState } from "react";
 import {
   GripVertical,
@@ -9,6 +10,11 @@ import {
   Trash2,
 } from "lucide-react";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { Responsive, WidthProvider, type Layouts } from "react-grid-layout";
+import "react-grid-layout/css/styles.css";
+import "react-resizable/css/styles.css";
+import { BoxCard } from "@/components/home/Boxes";
+
 import {
   AdminPageHeader,
   AdminCard,
@@ -21,6 +27,7 @@ import {
   AdminEmptyState,
   AdminFormGroup,
 } from "@/components/admin/AdminUI";
+const ResponsiveGridLayout = WidthProvider(Responsive);
 
 function expandShortHex(hex?: string): string | undefined {
   if (!hex) return hex;
@@ -43,8 +50,15 @@ export default function BoxesAdmin() {
     setDrafts(state.boxes.map((b) => ({ ...b })));
   }, [state.boxes.length]);
 
-  const setDraft = (id: string, patch: any) =>
+  const setDraft = (id: string, patch: any) => {
     setDrafts((ds) => ds.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+    // Persist live preview to localStorage via boxes API
+    try {
+      boxesApi.updateBox(id, patch);
+    } catch (err) {
+      console.warn("Failed to persist draft", err);
+    }
+  };
 
   const add = () => {
     const nb = {
@@ -66,22 +80,58 @@ export default function BoxesAdmin() {
         radius: 16,
       },
     };
-    set({ boxes: [...state.boxes, nb] });
+
+    // Ensure layouts have a default entry for the new box across breakpoints
+    const existing = (state.settings as any)?.boxesLayouts || {};
+    const bps = ["lg", "md", "sm", "xs", "xxs"];
+    const merged: any = {};
+    for (const bp of bps) {
+      const arr = Array.isArray(existing[bp]) ? existing[bp].slice() : [];
+      // only push if not present
+      if (!arr.find((it: any) => String(it?.i) === String(nb.id))) {
+        arr.push({ i: nb.id, x: 0, y: 0, w: 2, h: 2 });
+      }
+      merged[bp] = arr;
+    }
+
+    try {
+      boxesApi.addBox(nb);
+      // Also persist new layouts
+      const cfg = JSON.parse(localStorage.getItem("site-config-v1") || "{}");
+      cfg.settings = { ...(cfg.settings || {}), boxesLayouts: merged };
+      localStorage.setItem("site-config-v1", JSON.stringify(cfg));
+      window.dispatchEvent(
+        new CustomEvent("site-config-change", { detail: cfg }),
+      );
+    } catch (err) {
+      console.warn("Failed to add box", err);
+    }
   };
 
-  const remove = (id: string) =>
-    set({ boxes: state.boxes.filter((b) => b.id !== id) });
-  const toggle = (id: string) =>
-    set({
-      boxes: state.boxes.map((b) =>
-        b.id === id ? { ...b, hidden: !b.hidden } : b,
-      ),
-    });
+  const remove = (id: string) => {
+    try {
+      boxesApi.deleteBox(id);
+    } catch (err) {
+      console.warn("Failed to delete box", err);
+    }
+  };
+  const toggle = (id: string) => {
+    try {
+      const b = state.boxes.find((bb) => bb.id === id);
+      boxesApi.updateBox(id, { hidden: !b?.hidden });
+    } catch (err) {
+      console.warn("Failed to toggle box", err);
+    }
+  };
 
   const apply = (id: string) => {
     const draft = drafts.find((d) => d.id === id);
     if (!draft) return;
-    set({ boxes: state.boxes.map((b) => (b.id === id ? draft : b)) });
+    try {
+      boxesApi.updateBox(id, draft as any);
+    } catch (err) {
+      console.warn("Failed to apply draft", err);
+    }
   };
 
   const onDragStart = (i: number) => setDragIdx(i);
@@ -103,6 +153,147 @@ export default function BoxesAdmin() {
     [state.boxes, drafts],
   );
 
+  const rowHeight = 40;
+  const breakpoints = { lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 } as const;
+  const cols = { lg: 12, md: 10, sm: 8, xs: 4, xxs: 1 } as const;
+
+  function sizeToW(size?: string, bp: keyof typeof cols = "lg"): number {
+    const total = cols[bp];
+    if (size === "large") return total;
+    if (size === "medium") return Math.max(2, Math.round(total / 2));
+    return Math.max(1, Math.round(total / 4));
+  }
+
+  function heightToH(h?: number): number {
+    const px = typeof h === "number" ? h : 200;
+    return Math.max(2, Math.round(px / rowHeight));
+  }
+
+  function normalizeLayouts(raw: any): Layouts {
+    const out: Partial<Layouts> = {};
+    const keys = Object.keys(cols) as Array<keyof typeof cols>;
+    const existing = raw || {};
+
+    for (const bp of keys) {
+      const arr = Array.isArray(existing[bp]) ? existing[bp] : [];
+      const mapById: Record<string, any> = {};
+      for (const entry of arr) {
+        if (!entry || typeof entry !== "object") continue;
+        mapById[String(entry.i)] = entry;
+      }
+
+      const items = state.boxes.map((b, i) => {
+        const e = mapById[b.id];
+        const defaultX = (i * sizeToW(b.size, bp)) % cols[bp];
+        const defaultW = sizeToW(b.size, bp);
+        const defaultH = heightToH(b.height);
+        const x = Number(e?.x);
+        const y = Number(e?.y);
+        const w = Number(e?.w);
+        const h = Number(e?.h);
+        return {
+          i: b.id,
+          x: Number.isFinite(x) ? x : defaultX,
+          y: Number.isFinite(y) ? y : Infinity,
+          w: Number.isFinite(w)
+            ? Math.max(1, Math.min(cols[bp], w))
+            : Math.max(1, Math.min(cols[bp], defaultW)),
+          h: Number.isFinite(h) ? Math.max(1, h) : Math.max(1, defaultH),
+        };
+      });
+
+      out[bp] = items as any;
+    }
+
+    return out as Layouts;
+  }
+
+  function ensureLayoutsFromBoxes(): Layouts {
+    const existing = (state.settings as any)?.boxesLayouts as
+      | Layouts
+      | undefined;
+    const normalized = normalizeLayouts(existing);
+    return normalized;
+  }
+
+  const layouts = useMemo(
+    () => ensureLayoutsFromBoxes(),
+    [state.boxes.length, JSON.stringify(state.settings?.boxesLayouts || {})],
+  );
+
+  // Create a fully numeric safe copy of layouts to pass to RGL and for child data-grid
+  const safeLayouts = useMemo(() => {
+    const safe: any = {};
+    for (const k of Object.keys(layouts || {})) {
+      safe[k] =
+        (layouts as any)[k]?.map((it: any, idx: number) => ({
+          i: String(it?.i ?? idx),
+          x: Number.isFinite(Number(it?.x)) ? Number(it.x) : 0,
+          y: Number.isFinite(Number(it?.y)) ? Number(it.y) : 0,
+          w: Number.isFinite(Number(it?.w)) ? Math.max(1, Number(it.w)) : 1,
+          h: Number.isFinite(Number(it?.h)) ? Math.max(1, Number(it.h)) : 1,
+        })) || [];
+    }
+    return safe as Layouts;
+  }, [layouts]);
+
+  const [currentBp, setCurrentBp] = useState<keyof typeof cols>("lg");
+
+  const persistLayoutsForBreakpoint = (
+    bp: keyof typeof cols,
+    layoutArr: any[],
+  ) => {
+    const existing = (state.settings as any)?.boxesLayouts || {};
+    const merged = { ...(existing || {}) } as any;
+    merged[bp] = layoutArr;
+    onLayoutsChange(merged as Layouts);
+  };
+
+  const onLayoutsChange = (ls: Layouts) => {
+    // sanitize numeric values before saving
+    const sanitized: any = {};
+    for (const k in ls) {
+      sanitized[k] = (ls as any)[k]?.map((it: any) => ({
+        i: String(it.i),
+        x: Number.isFinite(Number(it.x)) ? Number(it.x) : 0,
+        y: Number.isFinite(Number(it.y)) ? Number(it.y) : 0,
+        w: Math.max(1, Number(it.w) || 1),
+        h: Math.max(1, Number(it.h) || 1),
+      }));
+    }
+
+    // Avoid causing re-render loops: only update site config if layouts changed
+    try {
+      const current = (state.settings as any)?.boxesLayouts || {};
+      const curStr = JSON.stringify(current);
+      const nextStr = JSON.stringify(sanitized);
+      if (curStr !== nextStr) {
+        set({
+          settings: {
+            ...(state.settings || {}),
+            boxesLayouts: sanitized,
+          } as any,
+        });
+      }
+    } catch (err) {
+      // Fallback to blind set if stringify fails for some reason
+      set({
+        settings: { ...(state.settings || {}), boxesLayouts: sanitized } as any,
+      });
+    }
+  };
+
+  // ResponsiveGridLayout sometimes emits onLayoutChange (singular) per breakpoint.
+  // Accept both full layouts object and single-layout callbacks and normalize.
+  const handleLayoutChange = (layout: any, allLayouts?: Layouts) => {
+    if (allLayouts && typeof allLayouts === "object") {
+      onLayoutsChange(allLayouts);
+    } else if (Array.isArray(layout)) {
+      // fallback: assume lg breakpoint
+      onLayoutsChange({ lg: layout });
+    }
+  };
+
   return (
     <div className="space-y-8">
       <AdminPageHeader
@@ -121,6 +312,71 @@ export default function BoxesAdmin() {
           </div>
         }
       />
+
+      <AdminCard className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-lg font-semibold">Live Preview</div>
+            <div className="text-sm text-gray-600">
+              Drag to move, resize from edges/corners. Responsive by breakpoint.
+            </div>
+          </div>
+        </div>
+        <div>
+          {/* Ensure we pass fully numeric layouts to react-grid-layout */}
+          <ResponsiveGridLayout
+            className="layout"
+            layouts={layouts}
+            breakpoints={breakpoints as any}
+            cols={cols as any}
+            rowHeight={rowHeight}
+            margin={[16, 16] as any}
+            containerPadding={[0, 0] as any}
+            compactType="vertical"
+            isResizable
+            isDraggable
+            isBounded={true}
+            resizeHandles={["s", "w", "e", "n", "sw", "se", "nw", "ne"]}
+            onLayoutChange={handleLayoutChange}
+            onBreakpointChange={(bp) => setCurrentBp(bp as any)}
+            onDragStop={(layout) =>
+              persistLayoutsForBreakpoint(currentBp, layout)
+            }
+            onResizeStop={(layout) =>
+              persistLayoutsForBreakpoint(currentBp, layout)
+            }
+            preventCollision={true}
+            allowOverlap={false}
+          >
+            {state.boxes
+              .filter((b) => !b.hidden)
+              .map((b, idx) => {
+                const lg = ((layouts as any)?.lg || []).find(
+                  (it: any) => String(it.i) === String(b.id),
+                );
+                const item = lg || { i: b.id, x: 0, y: idx, w: 1, h: 1 };
+                return (
+                  <div
+                    key={b.id}
+                    data-grid={{
+                      i: String(item.i),
+                      x: Number(item.x) || 0,
+                      y: Number(item.y) || idx,
+                      w: Number(item.w) || 1,
+                      h: Number(item.h) || 1,
+                    }}
+                  >
+                    <BoxCard
+                      id={b.id}
+                      trigger={"double"}
+                      showEditButton={true}
+                    />
+                  </div>
+                );
+              })}
+          </ResponsiveGridLayout>
+        </div>
+      </AdminCard>
 
       <div className="space-y-6">
         {items.map(({ live, draft }, i) => (
@@ -343,20 +599,38 @@ export default function BoxesAdmin() {
                       <option value="image">Image</option>
                     </select>
                     {draft.background?.kind === "color" && (
-                      <input
-                        type="color"
-                        value={(draft.background as any).color || "#f3f4f6"}
-                        onChange={(e) =>
-                          setDraft(live.id, {
-                            background: {
-                              kind: "color",
-                              color:
-                                expandShortHex(e.target.value) ||
-                                e.target.value,
-                            } as any,
-                          })
-                        }
-                      />
+                      <div className="mt-2 flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={(draft.background as any).color || "#f3f4f6"}
+                          onChange={(e) =>
+                            setDraft(live.id, {
+                              background: {
+                                kind: "color",
+                                color:
+                                  expandShortHex(e.target.value) ||
+                                  e.target.value,
+                              } as any,
+                            })
+                          }
+                          className="w-10 h-10 p-0 border rounded"
+                        />
+                        <input
+                          type="text"
+                          value={(draft.background as any).color || "#f3f4f6"}
+                          onChange={(e) =>
+                            setDraft(live.id, {
+                              background: {
+                                kind: "color",
+                                color:
+                                  expandShortHex(e.target.value) ||
+                                  e.target.value,
+                              } as any,
+                            })
+                          }
+                          className="border rounded px-2 py-1 text-sm w-28"
+                        />
+                      </div>
                     )}
                     {draft.background?.kind === "gradient" && (
                       <div className="flex items-center gap-2">
@@ -533,6 +807,19 @@ export default function BoxesAdmin() {
               </div>
 
               <div className="space-y-3">
+                <div className="space-y-2">
+                  <label className="text-sm">Text Color</label>
+                  <input
+                    type="color"
+                    value={draft.textColor || "#111111"}
+                    onChange={(e) =>
+                      setDraft(live.id, {
+                        textColor:
+                          expandShortHex(e.target.value) || e.target.value,
+                      })
+                    }
+                  />
+                </div>
                 <div className="space-y-2">
                   <label className="text-sm">Modal Styles</label>
                   <div className="flex items-center gap-2">

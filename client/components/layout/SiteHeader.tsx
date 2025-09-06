@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { Globe, Mail, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useSiteConfig } from "@/state/site-config";
 import { bgStyleFrom } from "@/lib/background";
 
@@ -75,8 +76,8 @@ export default function SiteHeader() {
     >
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 py-4 flex items-center justify-between h-[70px]">
         {/* Logo */}
-        <a
-          href="/"
+        <Link
+          to="/"
           className="flex items-center gap-2 font-extrabold text-lg sm:text-xl text-neutral-900 z-20 relative"
         >
           {state.header.logoUrl ? (
@@ -91,7 +92,7 @@ export default function SiteHeader() {
           <span className="truncate max-w-[150px] sm:max-w-none">
             {state.header.logoText}
           </span>
-        </a>
+        </Link>
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-4 lg:gap-6 text-sm text-neutral-700">
@@ -118,12 +119,12 @@ export default function SiteHeader() {
               </span>
             )}
           </a>
-          <a
-            href="/admin"
+          <Link
+            to="/admin"
             className="text-xs px-3 py-1 rounded-full bg-neutral-100 hover:bg-neutral-200"
           >
             Admin
-          </a>
+          </Link>
         </nav>
 
         {/* Mobile Menu Button */}
@@ -168,13 +169,13 @@ export default function SiteHeader() {
                   </span>
                 )}
               </a>
-              <a
-                href="/admin"
+              <Link
+                to="/admin"
                 className="inline-block px-4 py-2 text-sm rounded-lg bg-neutral-100 hover:bg-neutral-200 transition-colors"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 Admin Panel
-              </a>
+              </Link>
             </nav>
           </div>
         )}
